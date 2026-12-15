@@ -1,5 +1,5 @@
 #!name=抖音好友在线状态抓包验证（临时）
-#!desc=临时探针：验证抖音好友在线状态能不能从普通接口拿到，为以后做「互关好友在线时长记录」探路。用法：1.打开「开始抓包」开关；2.打开抖音，进消息页和好友/互关列表，点开一个互关好友的聊天页再退回，停留半分钟；3.回本页打开「查看抓包结果」开关，1分钟内弹通知；4.看完把两个开关都关掉，并禁用/删除本插件。只记录接口路径和字段名，不记录账号、密码、Token、聊天内容，数据只存手机本地。抓包期间抖音消息可能短暂异常，关掉插件即恢复。Relay 订阅：https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/douyin-probe-boxjs.json
+#!desc=临时探针：验证抖音好友在线状态能不能从普通接口拿到，为以后做「互关好友在线时长记录」探路。用法：1.打开「开始抓包」开关；2.打开抖音，进消息页和好友/互关列表，点开一个互关好友的聊天页再退回，停留半分钟；3.回本页打开「查看抓包结果」开关，1分钟内弹通知；4.看完把两个开关都关掉，并禁用/删除本插件。只记录接口路径和字段名，不记录账号、密码、Token、聊天内容，数据只存手机本地。v3 会堵抖音域名 QUIC 逼走 TCP，抓包期间抖音可能变慢或消息异常，抓完务必禁用整个插件恢复。Relay 订阅：https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/douyin-probe-boxjs.json
 #!author=le（自制）
 #!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub
 
@@ -9,9 +9,17 @@ viewResult = switch,false,tag=查看抓包结果,desc=打开后1分钟内弹通�
 resetData = switch,false,tag=清空抓包记录,desc=想重抓时打开一次，看到通知后关掉
 
 [Script]
-http-response ^https://([^/]*\.amemv\.com|[^/]*\.snssdk\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
+http-response ^https://([^/]*\.(amemv|snssdk|douyin|zijieapi|bytedance)\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v3.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v3.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v3.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
+
+[Rule]
+# 堵抖音相关域名 QUIC（UDP 443），逼回落 TCP 才能 MITM；抓完请禁用整个插件恢复
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,snssdk.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,douyin.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,zijieapi.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,bytedance.com)),REJECT
 
 [MITM]
-hostname = *.amemv.com, *.snssdk.com
+hostname = *.amemv.com, *.snssdk.com, *.douyin.com, *.zijieapi.com, *.bytedance.com
