@@ -21,7 +21,7 @@ https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/l
 ## 使用
 
 1. Relay → 乐蛙每日签到（自制版）→ 填**乐蛙账号、密码** → 保存
-2. 回 Loon 插件页，点「手动测试签到」，等通知
+2. 回 Loon 插件页，打开「手动测试签到」开关，1 分钟内等通知，看到通知后关掉开关
 3. 回 Relay 刷新，能看到 `session_id` 和「上次签到结果」被自动写入，就说明整条链通了
 
 之后每天 09:05 自动签到（Relay 里可开自定义时间）；失败 1 小时后自动再试，不锁死一整天。早上 Loon 没开，中午打开也会补签。
