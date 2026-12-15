@@ -1,4 +1,5 @@
 #!name=抖音互关好友在线记录
+#!version=v6（2026-12-16）
 #!desc=记录互关好友上线/下线时间与每次在线时长。抖音App不用开，Loon开着即可。首次用先开「抓取凭证」去浏览器douyin.com点消息停留半分钟，再关掉。
 #!author=@le（自制）
 #!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub/tree/main/loon-douyin-online
