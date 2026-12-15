@@ -31,6 +31,7 @@
   .seg{position:absolute;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--cyan),var(--pink))}
   .seg.live{background:linear-gradient(90deg,var(--green),#7ee787)}
   .scale{display:flex;justify-content:space-between;color:#565f75;font-size:10px;margin-top:4px}
+  .clockwrap{display:flex;justify-content:center;padding:6px 0 2px}
   .sessions{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.9}
   .sessions b{color:var(--text);font-weight:500}
   .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px;line-height:1.8}
@@ -68,6 +69,33 @@ async function load(){
     document.getElementById('updated').textContent='数据加载失败（'+e.message+'），检查 Gist ID 或稍后再试';
   }
 }
+
+function clockSVG(segs, dayStart){
+  const C=90,R=68,W=15;
+  function pt(ts,r){const a=((ts-dayStart)/86400000)*Math.PI*2-Math.PI/2;return [C+Math.cos(a)*r,C+Math.sin(a)*r]}
+  function arc(start,end){
+    let a0=((start-dayStart)/86400000)*Math.PI*2-Math.PI/2;
+    let a1=((end-dayStart)/86400000)*Math.PI*2-Math.PI/2;
+    if(a1-a0<0.035)a1=a0+0.035;
+    const x0=C+Math.cos(a0)*R,y0=C+Math.sin(a0)*R,x1=C+Math.cos(a1)*R,y1=C+Math.sin(a1)*R;
+    const large=(a1-a0)>Math.PI?1:0;
+    return 'M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+R+' '+R+' 0 '+large+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1);
+  }
+  let ticks='';
+  for(let h=0;h<24;h++){
+    const a=(h/24)*Math.PI*2-Math.PI/2;const big=h%6===0;
+    const r1=R+W/2+3,r2=r1+(big?7:4);
+    ticks+='<line x1="'+(C+Math.cos(a)*r1).toFixed(1)+'" y1="'+(C+Math.sin(a)*r1).toFixed(1)+'" x2="'+(C+Math.cos(a)*r2).toFixed(1)+'" y2="'+(C+Math.sin(a)*r2).toFixed(1)+'" stroke="'+(big?'#8b93a7':'#3a4157')+'" stroke-width="'+(big?2:1)+'"/>';
+    if(big){const lr=R+W/2+20;const lx=C+Math.cos(a)*lr,ly=C+Math.sin(a)*lr;
+      ticks+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" fill="#8b93a7" font-size="11" text-anchor="middle">'+h+'点</text>';}
+  }
+  const total=segs.reduce((s,e)=>s+e.end-e.start,0)/1000;
+  const arcs=segs.map(e=>'<path d="'+arc(e.start,e.end)+'" fill="none" stroke="'+(e.ongoing?'#34c759':'url(#grad)')+'" stroke-width="'+W+'" stroke-linecap="round"/>').join('');
+  return '<svg width="210" height="210" viewBox="0 0 180 180"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25f4ee"/><stop offset="1" stop-color="#fe2c55"/></linearGradient></defs>'+
+    '<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="#1d2230" stroke-width="'+W+'"/>'+ticks+arcs+
+    '<text x="'+C+'" y="'+(C-4)+'" fill="#eef1f6" font-size="19" font-weight="700" text-anchor="middle">'+dur(total)+'</text>'+
+    '<text x="'+C+'" y="'+(C+17)+'" fill="#8b93a7" font-size="11" text-anchor="middle">共 '+segs.length+' 次</text></svg>';
+}
 function render(data){
   document.getElementById('updated').textContent='数据更新于 '+new Date(data.updatedAt).toLocaleString('zh-CN',{hour12:false});
   const onlineNames=(data.onlineNow||[]).map(s=>s.split('（')[0]);
@@ -101,13 +129,11 @@ function render(data){
       const segs=days[dk][name].sort((a,b)=>a.start-b.start);
       const total=segs.reduce((s,e)=>s+e.end-e.start,0)/1000;
       const live=segs.some(e=>e.ongoing);
-      const bars=segs.map(e=>{
-        const left=(e.start-dayStart)/864000, width=Math.max(0.6,(e.end-e.start)/864000);
-        return '<div class="seg'+(e.ongoing?' live':'')+'" style="left:'+left+'%;width:'+width+'%"></div>'}).join('');
+      const bars=clockSVG(segs,dayStart);
       const list=segs.map(e=>'<b>'+hm(e.start)+'</b> → '+(e.ongoing?'<b>在线中</b>':'<b>'+hm(e.end)+'</b>')+'（'+dur((e.end-e.start)/1000)+'）').join('　');
       return '<div class="person"><div class="phead"><span class="pname"><span class="dot'+(live?' on':'')+'"></span>'+name+'</span>'+
         '<span class="ptotal">合计 <b>'+dur(total)+'</b> · '+segs.length+'次</span></div>'+
-        '<div class="track">'+bars+'</div><div class="scale"><span>0点</span><span>6点</span><span>12点</span><span>18点</span><span>24点</span></div>'+
+        '<div class="clockwrap">'+bars+'</div>'+
         '<div class="sessions">'+list+'</div></div>';
     }).join('')+'</section>';
   }).join('');
