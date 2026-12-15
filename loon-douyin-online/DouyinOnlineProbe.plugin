@@ -9,9 +9,9 @@ viewResult = switch,false,tag=查看抓包结果,desc=打开后1分钟内弹通�
 resetData = switch,false,tag=清空抓包记录,desc=想重抓时打开一次，看到通知后关掉
 
 [Script]
-http-response ^https://(api[0-9a-z\-]*\.amemv\.com|aweme\.snssdk\.com|imapi\.snssdk\.com|msync-im\.snssdk\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v1.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v1.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v1.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
+http-response ^https://([^/]*\.amemv\.com|[^/]*\.snssdk\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v2.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
 
 [MITM]
-hostname = api.amemv.com, api3-normal-c-lf.amemv.com, api5-normal-c-lf.amemv.com, api5-normal-c-hl.amemv.com, aweme.snssdk.com, imapi.snssdk.com, msync-im.snssdk.com
+hostname = *.amemv.com, *.snssdk.com
