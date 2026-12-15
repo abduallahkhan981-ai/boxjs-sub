@@ -175,7 +175,8 @@ function render(data){window.__lastData=data;
     }).join('')+'</section>';
   }).join('');
 }
-load();setInterval(load,120000);
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(load,120000);
 </script>
 </body>
 </html>
