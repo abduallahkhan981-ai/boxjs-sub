@@ -5,15 +5,15 @@
 #!icon=https://raw.githubusercontent.com/Orz-3/mini/master/Color/douyin.png
 
 [Argument]
-captureOn = switch,false,tag=抓取凭证,desc=首次/凭证过期时打开，浏览器打开douyin.com点消息停留半分钟后关掉
+captureOn = switch,false,tag=抓取凭证（已常开，此开关不用管）,desc=凭证抓取已改为常开静默刷新：打开网页版消息页即自动更新
 manualTest = switch,false,tag=手动测试,desc=打开后1分钟内通知当前在线情况，看到后关掉
 notifyChange = switch,true,tag=上下线通知,desc=好友上线/下线时弹通知（关掉则只记在Relay里）
 
 [Script]
-http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, requires-body=true, tag=抖音凭证抓取, timeout=30, argument=[{captureOn}], enable=true
-cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=在线轮询, timeout=60, argument=[{notifyChange}], enable=true
-cron "55 23 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=每日汇总, timeout=30, enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=手动测试, timeout=60, argument=[{notifyChange}], enable={manualTest}
+http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v6.js, requires-body=true, tag=抖音凭证抓取, timeout=30, argument=[{captureOn}], enable=true
+cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v6.js, tag=在线轮询, timeout=60, argument=[{notifyChange}], enable=true
+cron "55 23 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v6.js, tag=每日汇总, timeout=30, enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v6.js, tag=手动测试, timeout=60, argument=[{notifyChange}], enable={manualTest}
 
 [MITM]
 hostname = www.douyin.com
