@@ -10,10 +10,10 @@ manualTest = switch,false,tag=手动测试,desc=打开后1分钟内通知当前�
 notifyChange = switch,true,tag=上下线通知,desc=好友上线/下线时弹通知（关掉则只记在Relay里）
 
 [Script]
-http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v4.js, requires-body=true, tag=抖音凭证抓取, timeout=30, argument=[{captureOn}], enable=true
-cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v4.js, tag=在线轮询, timeout=60, argument=[{notifyChange}], enable=true
-cron "55 23 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v4.js, tag=每日汇总, timeout=30, enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v4.js, tag=手动测试, timeout=60, argument=[{notifyChange}], enable={manualTest}
+http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, requires-body=true, tag=抖音凭证抓取, timeout=30, argument=[{captureOn}], enable=true
+cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=在线轮询, timeout=60, argument=[{notifyChange}], enable=true
+cron "55 23 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=每日汇总, timeout=30, enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v5.js, tag=手动测试, timeout=60, argument=[{notifyChange}], enable={manualTest}
 
 [MITM]
 hostname = www.douyin.com

@@ -11,6 +11,8 @@
       "keys": [
         "douyin_online_now",
         "douyin_online_daily",
+        "douyin_github_token",
+        "douyin_gist_id",
         "douyin_online_status"
       ],
       "settings": [
@@ -31,6 +33,20 @@
           "autoGrow": true,
           "rows": 16,
           "desc": "每人每天上线几次、几点到几点、合计多久"
+        },
+        {
+          "id": "douyin_github_token",
+          "name": "GitHub令牌（网页看板用）",
+          "val": "",
+          "type": "text",
+          "desc": "只勾 gist 权限的令牌，填这里脚本自动上传数据；不填则不上传"
+        },
+        {
+          "id": "douyin_gist_id",
+          "name": "Gist ID（自动生成）",
+          "val": "",
+          "type": "text",
+          "desc": "首次上传后自动填入，看板页面要用它"
         },
         {
           "id": "douyin_online_status",

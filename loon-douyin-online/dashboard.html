@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>抖音互关好友在线记录</title>
+<style>
+  :root{--bg:#0b0d12;--card:#161a23;--card2:#1d2230;--text:#eef1f6;--muted:#8b93a7;--green:#34c759;--pink:#fe2c55;--cyan:#25f4ee;--line:#262c3d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:20px 16px 40px;max-width:720px;margin:0 auto}
+  h1{font-size:22px;font-weight:700;letter-spacing:.02em}
+  .sub{color:var(--muted);font-size:13px;margin-top:6px}
+  .setup{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:18px}
+  .setup p{font-size:14px;line-height:1.6;color:var(--muted)}
+  .setup .row{display:flex;gap:8px;margin-top:12px}
+  input{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;font-size:15px;outline:none;min-width:0}
+  button{background:var(--pink);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:600}
+  .online{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;display:flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#4a5165}
+  .dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px 8px;margin-top:16px}
+  .day h2{font-size:16px;font-weight:700;margin-bottom:14px}
+  .person{padding:12px 0;border-top:1px solid var(--line)}
+  .person:first-of-type{border-top:0;padding-top:0}
+  .phead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .pname{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .ptotal{color:var(--muted);font-size:13px;white-space:nowrap}
+  .ptotal b{color:var(--text);font-size:15px}
+  .track{position:relative;height:14px;background:var(--card2);border-radius:7px;margin-top:10px;overflow:hidden}
+  .seg{position:absolute;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+  .seg.live{background:linear-gradient(90deg,var(--green),#7ee787)}
+  .scale{display:flex;justify-content:space-between;color:#565f75;font-size:10px;margin-top:4px}
+  .sessions{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.9}
+  .sessions b{color:var(--text);font-weight:500}
+  .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px;line-height:1.8}
+  .foot{color:#565f75;font-size:12px;text-align:center;margin-top:24px;line-height:1.8}
+</style>
+</head>
+<body>
+<h1>抖音互关好友在线记录</h1>
+<div class="sub" id="updated">加载中…</div>
+<div class="setup" id="setup" style="display:none">
+  <p>首次打开需要填 Gist ID：在 Relay「抖音互关好友在线记录」里复制「Gist ID」那一栏，粘贴到下面。只填一次，这个浏览器会记住。</p>
+  <div class="row"><input id="gistInput" placeholder="粘贴 Gist ID"><button onclick="saveGist()">保存</button></div>
+</div>
+<div class="online" id="online"></div>
+<div id="days"></div>
+<div class="foot">每 2 分钟轮询一次 · 在线判定为最近活跃 ≤5 分钟 · 时长误差约 ±几分钟<br><a href="#" onclick="resetGist();return false" style="color:#565f75">更换 Gist ID</a></div>
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+function hm(ts){const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function dur(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h>0?h+'小时'+m+'分钟':m+'分钟'}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function saveGist(){const v=document.getElementById('gistInput').value.trim();if(!v)return;localStorage.setItem('douyin_gist_id',v);load()}
+function resetGist(){localStorage.removeItem('douyin_gist_id');location.reload()}
+async function load(){
+  const id=localStorage.getItem('douyin_gist_id');
+  if(!id){document.getElementById('setup').style.display='block';document.getElementById('updated').textContent='还没绑定数据';return}
+  document.getElementById('setup').style.display='none';
+  try{
+    const r=await fetch('https://api.github.com/gists/'+id,{headers:{'Accept':'application/vnd.github+json'}});
+    if(!r.ok)throw new Error(r.status);
+    const g=await r.json();
+    const content=g.files['douyin-online.json'].content;
+    render(JSON.parse(content));
+  }catch(e){
+    document.getElementById('updated').textContent='数据加载失败（'+e.message+'），检查 Gist ID 或稍后再试';
+  }
+}
+function render(data){
+  document.getElementById('updated').textContent='数据更新于 '+new Date(data.updatedAt).toLocaleString('zh-CN',{hour12:false});
+  const onlineNames=(data.onlineNow||[]).map(s=>s.split('（')[0]);
+  document.getElementById('online').innerHTML=(data.friends||[]).map(n=>
+    '<span class="chip"><span class="dot'+(onlineNames.includes(n)?' on':'')+'"></span>'+n+(onlineNames.includes(n)?' · 在线':'')+'</span>').join('');
+  // 合并间隔<=10分钟，按天切分
+  const byName={};
+  (data.sessions||[]).slice().sort((a,b)=>a.start-b.start).forEach(e=>{
+    const arr=byName[e.name]=byName[e.name]||[];const last=arr[arr.length-1];
+    if(last&&e.start-last.end<=600000){last.end=Math.max(last.end,e.end);last.ongoing=last.ongoing||e.ongoing}
+    else arr.push({name:e.name,start:e.start,end:e.end,ongoing:!!e.ongoing});
+  });
+  const days={};
+  Object.values(byName).flat().forEach(e=>{
+    let cur=e.start;
+    while(cur<e.end){
+      const d=new Date(cur);const mid=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();
+      const segEnd=Math.min(e.end,mid);const dk=dayKey(cur);
+      days[dk]=days[dk]||{};(days[dk][e.name]=days[dk][e.name]||[]).push({start:cur,end:segEnd,ongoing:e.ongoing&&segEnd===e.end});
+      cur=segEnd;
+    }
+  });
+  const keys=Object.keys(days).sort().reverse();
+  if(!keys.length){document.getElementById('days').innerHTML='<div class="empty">暂无记录<br>有人上线又下线后这里会出现</div>';return}
+  document.getElementById('days').innerHTML=keys.map(dk=>{
+    const p=dk.split('-');
+    const names=Object.keys(days[dk]).sort((a,b)=>{
+      const t=n=>days[dk][n].reduce((s,e)=>s+e.end-e.start,0);return t(b)-t(a)});
+    const dayStart=new Date(dk+'T00:00:00').getTime();
+    return '<section class="day"><h2>'+(+p[1])+'月'+(+p[2])+'日</h2>'+names.map(name=>{
+      const segs=days[dk][name].sort((a,b)=>a.start-b.start);
+      const total=segs.reduce((s,e)=>s+e.end-e.start,0)/1000;
+      const live=segs.some(e=>e.ongoing);
+      const bars=segs.map(e=>{
+        const left=(e.start-dayStart)/864000, width=Math.max(0.6,(e.end-e.start)/864000);
+        return '<div class="seg'+(e.ongoing?' live':'')+'" style="left:'+left+'%;width:'+width+'%"></div>'}).join('');
+      const list=segs.map(e=>'<b>'+hm(e.start)+'</b> → '+(e.ongoing?'<b>在线中</b>':'<b>'+hm(e.end)+'</b>')+'（'+dur((e.end-e.start)/1000)+'）').join('　');
+      return '<div class="person"><div class="phead"><span class="pname"><span class="dot'+(live?' on':'')+'"></span>'+name+'</span>'+
+        '<span class="ptotal">合计 <b>'+dur(total)+'</b> · '+segs.length+'次</span></div>'+
+        '<div class="track">'+bars+'</div><div class="scale"><span>0点</span><span>6点</span><span>12点</span><span>18点</span><span>24点</span></div>'+
+        '<div class="sessions">'+list+'</div></div>';
+    }).join('')+'</section>';
+  }).join('');
+}
+load();setInterval(load,120000);
+</script>
+</body>
+</html>
