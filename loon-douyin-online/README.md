@@ -6,7 +6,7 @@
 ## 文件
 
 - `DouyinOnlineProbe.plugin`：Loon 插件入口（抓包开关、查看结果、清空记录）
-- `probe_v4.js`：探针脚本（v4，抓网页版 active/status 活跃状态接口；v1-v3 为旧版保留），只记录接口路径、字段名和在线类字段的数值/布尔值
+- `probe_v5.js`：探针脚本（v5，网页版 im_activeness 分布 + 请求模板抓取与重放测试；v1-v4 为旧版保留），只记录接口路径、字段名和在线类字段的数值/布尔值
 - `douyin-probe-boxjs.json`：Relay / BoxJs 订阅，用来看完整报告
 
 ## 用法

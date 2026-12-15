@@ -7,11 +7,14 @@
 captureOn = switch,false,tag=开始抓包,desc=抓包时打开，抓完立刻关掉
 viewResult = switch,false,tag=查看抓包结果,desc=打开后1分钟内弹通知，看到后关掉
 resetData = switch,false,tag=清空抓包记录,desc=想重抓时打开一次，看到通知后关掉
+replayTest = switch,false,tag=重放测试,desc=抓到模板后打开，1分钟内通知重放结果，看到后关掉
 
 [Script]
-http-response ^https://([^/]*\.(amemv|snssdk|douyin|zijieapi|bytedance)\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v4.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v4.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v4.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
+http-response ^https://([^/]*\.(amemv|snssdk|douyin|zijieapi|bytedance)\.com)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v5.js, requires-body=true, tag=抖音抓包记录, timeout=30, argument=[{captureOn}], enable=true
+http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v5.js, requires-body=true, tag=抖音模板抓取, timeout=30, argument=[{captureOn}], enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v5.js, tag=重放测试, timeout=30, argument=[{replayTest}], enable={replayTest}
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v5.js, tag=查看抓包结果, timeout=30, argument=[{viewResult}], enable={viewResult}
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/probe_v5.js, tag=清空抓包记录, timeout=30, argument=[{resetData}], enable={resetData}
 
 [Rule]
 # 堵抖音相关域名 QUIC（UDP 443），逼回落 TCP 才能 MITM；抓完请禁用整个插件恢复
