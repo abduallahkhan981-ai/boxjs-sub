@@ -1,5 +1,6 @@
 #!name=乐蛙每日签到（自制版）
 #!desc=乐蛙 ue2.taotu.ink 自动签到，搭配 Relay 用：账号密码在 Relay 的「乐蛙每日签到（自制版）」里填并保存，本页账号密码只是兜底。测试方法：打开下面「手动测试签到」开关，1 分钟内会弹通知，看到通知后关掉开关。每天 09:05 自动签（Relay 里可改时间），失败 1 小时后自动再试。Relay 订阅：https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/lewa-boxjs.json 。不用抓 Cookie、不用开 MITM，账号密码只存在手机本地、只发给乐蛙官网。
+#!icon=https://raw.githubusercontent.com/Crack22/loon-plugins/main/icons/lewa.jpg
 #!author=le（自制）
 #!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub
 
@@ -9,5 +10,5 @@ username = input,"",tag=乐蛙账号（兜底）,desc=Relay 里填了就不用�
 password = input,"",tag=乐蛙密码（兜底）,desc=Relay 里填了就不用填这里
 
 [Script]
-cron "*/5 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin_v3.js, tag=乐蛙自动签到, timeout=60, argument=[{manualRun},{username},{password}], enable=true
-cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin_v3.js, tag=手动测试签到, timeout=60, argument=[{manualRun},{username},{password}], enable={manualRun}
+cron "*/5 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin_v3.js, img-url=https://raw.githubusercontent.com/Crack22/loon-plugins/main/icons/lewa.jpg, tag=乐蛙自动签到, timeout=60, argument=[{manualRun},{username},{password}], enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin_v3.js, img-url=https://raw.githubusercontent.com/Crack22/loon-plugins/main/icons/lewa.jpg, tag=手动测试签到, timeout=60, argument=[{manualRun},{username},{password}], enable={manualRun}
