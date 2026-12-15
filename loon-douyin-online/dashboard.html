@@ -64,7 +64,7 @@
 </head>
 <body>
 <h1>抖音互关好友在线记录</h1>
-<button onclick="load()" style="float:right;background:#1d2230;color:#eef1f6;border:1px solid #262c3d;border-radius:10px;padding:8px 14px;font-size:14px">⟳ 刷新</button><div class="sub" id="updated">加载中…</div>
+<button id="rfBtn" onclick="doRefresh()" style="float:right;background:#1d2230;color:#eef1f6;border:1px solid #262c3d;border-radius:10px;padding:8px 14px;font-size:14px">⟳ 刷新</button><div class="sub" id="updated">加载中…</div>
 <div class="setup" id="setup" style="display:none">
   <p>首次打开需要填 Gist ID：在 Relay「抖音互关好友在线记录」里复制「Gist ID」那一栏，粘贴到下面。只填一次，这个浏览器会记住。</p>
   <div class="row"><input id="gistInput" placeholder="粘贴 Gist ID"><button onclick="saveGist()">保存</button></div>
@@ -79,6 +79,11 @@ function dur(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m
 function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function saveGist(){const v=document.getElementById('gistInput').value.trim();if(!v)return;localStorage.setItem('douyin_gist_id',v);load()}
 function resetGist(){localStorage.removeItem('douyin_gist_id');location.reload()}
+async function doRefresh(){
+  const b=document.getElementById('rfBtn');b.textContent='刷新中…';b.disabled=true;
+  await load();
+  b.textContent='✓ 已刷新';setTimeout(()=>{b.textContent='⟳ 刷新';b.disabled=false},1200);
+}
 async function load(){
   const id=localStorage.getItem('douyin_gist_id');
   if(!id){document.getElementById('setup').style.display='block';document.getElementById('updated').textContent='还没绑定数据';return}
