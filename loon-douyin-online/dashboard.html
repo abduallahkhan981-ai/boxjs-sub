@@ -34,6 +34,14 @@
   .clockwrap{display:flex;justify-content:center;padding:6px 0 2px}
   .sessions{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.9}
   .chip{display:inline-block;background:#1d2230;border:1px solid var(--line);border-radius:9px;padding:3px 9px;margin:0 6px 6px 0}
+  .av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#1d2230;flex:none}
+  .avwrap{position:relative;flex:none}
+  .avwrap .dot{position:absolute;right:-1px;bottom:-1px;border:2px solid var(--card)}
+  .chip .av{width:18px;height:18px;vertical-align:-4px;margin-right:5px}
+  .datenav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+  .datenav button{background:#1d2230;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px}
+  .datenav button:disabled{opacity:.35}
+  .datenav .dl{font-size:17px;font-weight:700}
   .prow{display:flex;align-items:center;gap:8px;padding:12px 2px;cursor:pointer}
   .prow .nm{font-size:17px;font-weight:600}
   .prow .st{font-size:12px;color:var(--muted)}
@@ -108,11 +116,13 @@ function clockSVG(segs,dayStart){
     '<text x="'+C+'" y="'+(C-4)+'" fill="#eef1f6" font-size="24" font-weight="700" text-anchor="middle">'+dur(total)+'</text>'+
     '<text x="'+C+'" y="'+(C+19)+'" fill="#8b93a7" font-size="11" text-anchor="middle">共 '+segs.length+' 次 · 00:00 → 24:00</text></svg></div>';
 }
-function render(data){
+function render(data){window.__lastData=data;
   document.getElementById('updated').textContent='数据更新于 '+new Date(data.updatedAt).toLocaleString('zh-CN',{hour12:false});
   const onlineNames=(data.onlineNow||[]).map(s=>s.split('（')[0]);
-  document.getElementById('online').innerHTML=(data.friends||[]).map(n=>
-    '<span class="chip"><span class="dot'+(onlineNames.includes(n)?' on':'')+'"></span>'+n+(onlineNames.includes(n)?' · 在线':'')+'</span>').join('');
+  const friendList=(data.friends||[]).map(f=>typeof f==='string'?{name:f,avatar:''}:f);
+  window.__avatars={};friendList.forEach(f=>{if(f.avatar)window.__avatars[f.name]=f.avatar});
+  document.getElementById('online').innerHTML=friendList.map(f=>
+    '<span class="chip">'+(f.avatar?'<img class="av" src="'+f.avatar+'" alt="">':'<span class="dot'+(onlineNames.includes(f.name)?' on':'')+'"></span>')+f.name+(onlineNames.includes(f.name)?' · 在线':'')+'</span>').join('');
   // 合并间隔<=10分钟，按天切分
   const byName={};
   (data.sessions||[]).slice().sort((a,b)=>a.start-b.start).forEach(e=>{
@@ -132,7 +142,13 @@ function render(data){
   });
   const keys=Object.keys(days).sort().reverse();
   if(!keys.length){document.getElementById('days').innerHTML='<div class="empty">暂无记录<br>有人上线又下线后这里会出现</div>';return}
-  document.getElementById('days').innerHTML=keys.map(dk=>{
+  if(window.__dayIdx==null||window.__dayIdx>=keys.length)window.__dayIdx=0;
+  window.__dayKeys=keys;
+  const dk0=keys[window.__dayIdx];const pp=dk0.split('-');
+  const nav='<div class="datenav"><button '+(window.__dayIdx>=keys.length-1?'disabled':'')+' onclick="window.__dayIdx++;render(window.__lastData)">‹ 前一天</button>'+
+    '<span class="dl">'+(+pp[1])+'月'+(+pp[2])+'日</span>'+
+    '<button '+(window.__dayIdx<=0?'disabled':'')+' onclick="window.__dayIdx--;render(window.__lastData)">后一天 ›</button></div>';
+  document.getElementById('days').innerHTML=nav+[dk0].map(dk=>{
     const p=dk.split('-');
     const names=Object.keys(days[dk]).sort((a,b)=>{
       const t=n=>days[dk][n].reduce((s,e)=>s+e.end-e.start,0);return t(b)-t(a)});
@@ -147,7 +163,7 @@ function render(data){
         ? segs.slice(0,8).map(chip).join('')+'<span class="rest" hidden>'+segs.slice(8).map(chip).join('')+'</span><button class="more" onclick="var r=this.previousElementSibling;var open=r.hidden;r.hidden=!open;this.textContent=open?\'收起\':\'展开全部 '+segs.length+' 次\'">展开全部 '+segs.length+' 次</button>'
         : segs.map(chip).join('');
       return '<div class="person"><div class="prow" onclick="this.parentElement.classList.toggle(\'open\')">'+
-        '<span class="dot'+(live?' on':'')+'"></span><span><div class="nm">'+name+'</div>'+
+        ((window.__avatars&&window.__avatars[name])?'<span class="avwrap"><img class="av" src="'+window.__avatars[name]+'" alt=""><span class="dot'+(live?' on':'')+'"></span></span>':'<span class="dot'+(live?' on':'')+'"></span>')+'<span><div class="nm">'+name+'</div>'+
         '<div class="st'+(live?' on':'')+'">'+(live?'在线中':'不在线')+'</div></span>'+
         '<span class="tt">合计 <b>'+dur(total)+'</b> · '+segs.length+'次</span><span class="arr">›</span></div>'+
         '<div class="pbody"><div class="clockwrap">'+bars+'</div>'+
