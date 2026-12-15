@@ -1,0 +1,18 @@
+#!name=抖音互关好友在线记录
+#!desc=记录互关好友上线/下线时间与每次在线时长。抖音App不用开，Loon开着即可。首次用先开「抓取凭证」去浏览器douyin.com点消息停留半分钟，再关掉。
+#!author=@le（自制）
+#!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub/tree/main/loon-douyin-online
+#!icon=https://raw.githubusercontent.com/Orz-3/mini/master/Color/douyin.png
+
+[Argument]
+captureOn = switch,false,tag=抓取凭证,desc=首次/凭证过期时打开，浏览器打开douyin.com点消息停留半分钟后关掉
+manualTest = switch,false,tag=手动测试,desc=打开后1分钟内通知当前在线情况，看到后关掉
+notifyChange = switch,true,tag=上下线通知,desc=好友上线/下线时弹通知（关掉则只记在Relay里）
+
+[Script]
+http-request ^https://www\.douyin\.com/aweme/v1/web/im/(spotlight/relation|user/info)/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v1.js, requires-body=true, tag=抖音凭证抓取, timeout=30, argument=[{captureOn}], enable=true
+cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v1.js, tag=在线轮询, timeout=60, argument=[{notifyChange}], enable=true
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/recorder_v1.js, tag=手动测试, timeout=60, argument=[{notifyChange}], enable={manualTest}
+
+[MITM]
+hostname = www.douyin.com
