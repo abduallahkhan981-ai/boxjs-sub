@@ -8,7 +8,11 @@
     {
       "id": "douyin_online",
       "name": "抖音互关好友在线记录",
-      "keys": ["douyin_online_now", "douyin_online_status"],
+      "keys": [
+        "douyin_online_now",
+        "douyin_online_daily",
+        "douyin_online_status"
+      ],
       "settings": [
         {
           "id": "douyin_online_now",
@@ -20,13 +24,22 @@
           "desc": "最近一次轮询时在线的好友（每2分钟更新）"
         },
         {
-          "id": "douyin_online_status",
-          "name": "状态与最近记录",
+          "id": "douyin_online_daily",
+          "name": "在线日报（最近7天）",
           "val": "",
           "type": "textarea",
           "autoGrow": true,
-          "rows": 10,
-          "desc": "轮询状态 + 最近50条上下线记录（含时长）"
+          "rows": 16,
+          "desc": "每人每天上线几次、几点到几点、合计多久"
+        },
+        {
+          "id": "douyin_online_status",
+          "name": "状态",
+          "val": "",
+          "type": "textarea",
+          "autoGrow": true,
+          "rows": 3,
+          "desc": "轮询状态与凭证提示"
         }
       ],
       "author": "@le（自制）",

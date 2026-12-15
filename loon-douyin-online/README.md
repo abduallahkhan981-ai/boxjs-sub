@@ -25,7 +25,7 @@
 
 ## 正式版：互关好友在线时长记录
 
-- 插件：`DouyinOnlineRecorder.plugin`，脚本 `recorder_v3.js`，Relay 订阅 `douyin-online-boxjs.json`
+- 插件：`DouyinOnlineRecorder.plugin`，脚本 `recorder_v4.js`，Relay 订阅 `douyin-online-boxjs.json`
 - 原理：网页版 `spotlight/relation` 拿好友名单，`im/user/active/status` 批量查 `last_active_time`（最近活跃时间），距今 ≤5 分钟判定在线，每 2 分钟轮询一次，记录上线/下线与时长。抖音 App 不用开，Loon 开着即可。
 - 首次使用：开「抓取凭证」→ 浏览器打开 douyin.com 点消息停留半分钟 → 关掉开关。凭证只存手机本地；过期时状态里会提示，重新抓一次。
 - 结果看 Relay「抖音互关好友在线记录」：当前在线 + 最近记录；上下线通知可在插件设置里关。
