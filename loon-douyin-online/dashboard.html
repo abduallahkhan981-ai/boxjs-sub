@@ -34,6 +34,16 @@
   .clockwrap{display:flex;justify-content:center;padding:6px 0 2px}
   .sessions{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.9}
   .chip{display:inline-block;background:#1d2230;border:1px solid var(--line);border-radius:9px;padding:3px 9px;margin:0 6px 6px 0}
+  .prow{display:flex;align-items:center;gap:8px;padding:12px 2px;cursor:pointer}
+  .prow .nm{font-size:17px;font-weight:600}
+  .prow .st{font-size:12px;color:var(--muted)}
+  .prow .st.on{color:#34c759}
+  .prow .tt{margin-left:auto;color:var(--muted);font-size:14px}
+  .prow .tt b{color:var(--text)}
+  .prow .arr{color:var(--muted);transition:transform .2s}
+  .person.open .arr{transform:rotate(90deg)}
+  .pbody{display:none}
+  .person.open .pbody{display:block}
   .more{display:block;width:100%;margin-top:4px;padding:9px;border-radius:11px;border:1px solid #34c759;background:#173c26;color:#34c759;font-size:14px;font-weight:600}
   .sessions b{color:var(--text);font-weight:500}
   .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:14px;line-height:1.8}
@@ -73,7 +83,7 @@ async function load(){
 }
 
 function clockSVG(segs,dayStart){
-  const C=130,R=96,W=15;
+  const C=130,R=88,W=15;
   function arc(start,end){
     let a0=((start-dayStart)/86400000)*Math.PI*2-Math.PI/2;
     let a1=((end-dayStart)/86400000)*Math.PI*2-Math.PI/2;
@@ -136,10 +146,12 @@ function render(data){
       const list=segs.length>8
         ? segs.slice(0,8).map(chip).join('')+'<span class="rest" hidden>'+segs.slice(8).map(chip).join('')+'</span><button class="more" onclick="var r=this.previousElementSibling;var open=r.hidden;r.hidden=!open;this.textContent=open?\'收起\':\'展开全部 '+segs.length+' 次\'">展开全部 '+segs.length+' 次</button>'
         : segs.map(chip).join('');
-      return '<div class="person"><div class="phead"><span class="pname"><span class="dot'+(live?' on':'')+'"></span>'+name+'</span>'+
-        '<span class="ptotal">合计 <b>'+dur(total)+'</b> · '+segs.length+'次</span></div>'+
-        '<div class="clockwrap">'+bars+'</div>'+
-        '<div class="sessions">'+list+'</div></div>';
+      return '<div class="person"><div class="prow" onclick="this.parentElement.classList.toggle(\'open\')">'+
+        '<span class="dot'+(live?' on':'')+'"></span><span><div class="nm">'+name+'</div>'+
+        '<div class="st'+(live?' on':'')+'">'+(live?'在线中':'不在线')+'</div></span>'+
+        '<span class="tt">合计 <b>'+dur(total)+'</b> · '+segs.length+'次</span><span class="arr">›</span></div>'+
+        '<div class="pbody"><div class="clockwrap">'+bars+'</div>'+
+        '<div class="sessions">'+list+'</div></div></div>';
     }).join('')+'</section>';
   }).join('');
 }
