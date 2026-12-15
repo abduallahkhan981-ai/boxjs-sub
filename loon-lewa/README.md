@@ -1,26 +1,34 @@
-# 乐蛙每日签到（自制版）
+# 乐蛙每日签到（自制版，搭配 Relay）
 
-乐蛙 `ue2.taotu.ink` 自动签到，简化版。不用 BoxJs、不用 Relay、不用抓 Cookie、不用开 MITM。
+乐蛙 `ue2.taotu.ink` 自动签到。账号密码在 Relay 里填，不用抓 Cookie、不用开 MITM。
 
-## 安装
+## 安装（两处）
 
-Loon → 配置 → 插件 → 右上角 + → 粘贴插件地址 → 保存：
+1. Loon → 配置 → 插件 → 右上角 + → 粘贴插件地址 → 保存：
 
 ```
 https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/LeWaCheckin.plugin
 ```
 
-## 使用（只有三步）
+2. Relay → 订阅 → 添加订阅 → 粘贴这个地址：
 
-1. 打开刚装的「乐蛙每日签到（自制版）」插件页
-2. 填乐蛙账号、密码，保存
-3. 点插件页下面的「手动测试签到」，等通知：签到成功 / 今日已签到 / 失败原因
+```
+https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/lewa-boxjs.json
+```
 
-之后每天 09:05 自动签到；早上失败或 Loon 没开，晚上 21:05 自动补签一次。Loon 需要保持开启。
+前提：Loon 里已装 BoxJs 插件且 Loon 保持开启（Relay 靠它读写数据）。
+
+## 使用
+
+1. Relay → 乐蛙每日签到（自制版）→ 填**乐蛙账号、密码** → 保存
+2. 回 Loon 插件页，点「手动测试签到」，等通知
+3. 回 Relay 刷新，能看到 `session_id` 和「上次签到结果」被自动写入，就说明整条链通了
+
+之后每天 09:05 自动签到（Relay 里可开自定义时间）；失败 1 小时后自动再试，不锁死一整天。早上 Loon 没开，中午打开也会补签。
 
 ## 说明
 
-- 账号密码只存在手机本地的插件参数里，脚本只把它们发给乐蛙官网 `ue2.taotu.ink` 登录。
-- 插件页没填账号密码时，会沿用以前 BoxJs 里填过的 `embypulse1_username` / `embypulse1_password`。
-- 签到失败不会锁死一整天，晚上会自动再试；手动测试永远真跑，点了必有通知结果。
+- 账号密码优先读 Relay 里填的；Relay 没填时才用 Loon 插件页的兜底栏。
+- 账号密码只存在手机本地，脚本只把它们发给乐蛙官网 `ue2.taotu.ink` 登录。
 - 旧的 Crack22 版乐蛙插件请关掉或删掉，避免两个插件重复签到、重复弹窗。
+- 以前在 Relay 旧版「乐蛙每日签到」里填的账号密码是同一组键，新版直接沿用，不用重填；但新订阅里只有账号、密码、时间、结果这几项，没有旧版的多账号和随机时间。

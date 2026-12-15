@@ -1,13 +1,12 @@
 #!name=乐蛙每日签到（自制版）
-#!desc=乐蛙 ue2.taotu.ink 自动签到。用法只有三步：1 装上这个插件 2 在本页填账号、密码并保存 3 点下面的「手动测试签到」看通知。之后每天 09:05 自动签，失败晚上 21:05 自动补签。不用 BoxJs、不用 Relay、不用抓 Cookie、不用开 MITM。账号密码只存在手机本地，只发给乐蛙官网。
+#!desc=乐蛙 ue2.taotu.ink 自动签到，搭配 Relay 用：账号密码在 Relay 的「乐蛙每日签到（自制版）」里填并保存，本页的账号密码只是兜底、可以不填。每天 09:05 自动签（Relay 里可改时间），失败 1 小时后自动再试，点「手动测试签到」立刻测一次。Relay 订阅：https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/lewa-boxjs.json 。不用抓 Cookie、不用开 MITM，账号密码只存在手机本地、只发给乐蛙官网。
 #!author=le（自制）
 #!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub
 
 [Argument]
-username = input,"",tag=乐蛙账号,desc=登录 ue2.taotu.ink 的账号
-password = input,"",tag=乐蛙密码,desc=登录 ue2.taotu.ink 的密码
+username = input,"",tag=乐蛙账号（兜底）,desc=Relay 里填了就不用填这里
+password = input,"",tag=乐蛙密码（兜底）,desc=Relay 里填了就不用填这里
 
 [Script]
-cron "5 9 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin.js, tag=乐蛙自动签到, timeout=60, argument=[{username},{password}], enable=true
-cron "5 21 * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin.js, tag=乐蛙晚上补签, timeout=60, argument=[{username},{password}], enable=true
+cron "*/5 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin.js, tag=乐蛙自动签到, timeout=60, argument=[{username},{password}], enable=true
 generic script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-lewa/emby_checkin.js, tag=手动测试签到, timeout=60, argument=[{username},{password}], enable=true
