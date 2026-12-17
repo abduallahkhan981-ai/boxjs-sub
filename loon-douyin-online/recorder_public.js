@@ -49,7 +49,14 @@ function getOrCreateId() {
   if (/^[A-Za-z0-9_-]{16,64}$/.test(id)) return id;
   const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   id = "";
-  for (let i = 0; i < 24; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  try {
+    const buf = new Uint8Array(24);
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < 24; i++) id += chars[buf[i] % chars.length];
+  } catch (e) {
+    const seed = Date.now() + Math.random() * 1e9;
+    for (let i = 0; i < 24; i++) id += chars[Math.floor((Math.random() * 1e6 + seed + i * 7919) % chars.length)];
+  }
   save(ID_KEY, id);
   return id;
 }
@@ -164,7 +171,7 @@ function parseTs(str) {
 async function upload(log, state, friends, onlineNow, force) {
   const now = Date.now();
   const lastUp = Number(store(LAST_UPLOAD_KEY) || 0);
-  if (!force && now - lastUp < 2 * 60 * 1000) return false;
+  if (!force && now - lastUp < 10 * 60 * 1000) return false; // 心跳上传 10 分钟一次，省后端写额度；上下线变化立即上传
   const sessions = log.map((e) => ({ name: e.name, start: e.startTs || parseTs(e.start), end: e.endTs || parseTs(e.end) }))
     .filter((e) => e.start && e.end);
   Object.keys(state.users || {}).forEach((id) => {
@@ -173,7 +180,7 @@ async function upload(log, state, friends, onlineNow, force) {
   });
   const payload = JSON.stringify({
     updatedAt: now,
-    friends: friends.map((f) => ({ name: f.remark_name || f.nickname || "?", avatar: avatarOf(f) })),
+    friends: friends.map((f) => ({ name: f.nickname || "?", avatar: avatarOf(f) })), // 只用昵称，不上传你给好友的备注名
     onlineNow: onlineNow,
     sessions: sessions.slice(0, 3000)
   });
@@ -202,9 +209,9 @@ async function poll(manual) {
   const allFriends = await fetchFriends(tpl);
   let friends = allFriends.filter((f) => Number(f.social_relation_type) > 0);
   if (!friends.length) friends = allFriends.filter((f) => Number(f.follow_status) === 1 && Number(f.follower_status) === 1);
-  if (!friends.length && allFriends.length) friends = allFriends;
+  // 识别不出互关就宁可不记，不把全部关注都上传
   if (friends.length) {
-    save(FRIENDS_CACHE_KEY, JSON.stringify(friends.map((f) => ({ sec_uid: f.sec_uid, nickname: f.nickname, remark_name: f.remark_name, avatar: avatarOf(f) }))));
+    save(FRIENDS_CACHE_KEY, JSON.stringify(friends.map((f) => ({ sec_uid: f.sec_uid, nickname: f.nickname, avatar: avatarOf(f) }))));
   } else {
     const cached = loadJSON(FRIENDS_CACHE_KEY, []);
     if (Array.isArray(cached) && cached.length) friends = cached;
@@ -230,7 +237,7 @@ async function poll(manual) {
 
   friends.forEach((f) => {
     const id = f.sec_uid; if (!id) return;
-    const name = f.remark_name || f.nickname || id.slice(0, 8);
+    const name = f.nickname || id.slice(0, 8);
     const lastActive = active[id];
     const isOnline = lastActive != null && (nowSec - lastActive) <= ONLINE_WINDOW_SEC && lastActive <= nowSec + 60;
     const prev = state.users[id] || { online: false, since: 0, name: name };

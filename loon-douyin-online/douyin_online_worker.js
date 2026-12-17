@@ -4,27 +4,41 @@
 const ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const MAX_BYTES = 512 * 1024;
 
+const SEC_HEADERS = { "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
     status: status || 200,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" }
+    headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, SEC_HEADERS)
   });
+}
+// 简易限流（单实例内存计数，尽力而为）：防刷 KV 写额度
+const rateMap = new Map();
+function rateLimited(request, kind, limit) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = kind + ":" + ip + ":" + Math.floor(Date.now() / 60000);
+  const n = (rateMap.get(key) || 0) + 1;
+  rateMap.set(key, n);
+  if (rateMap.size > 5000) rateMap.clear();
+  return n > limit;
+}
+function cleanAvatar(v) {
+  const a = String(v || "").slice(0, 500);
+  return /^https:\/\/[A-Za-z0-9.-]+\//.test(a) ? a : "";
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET,PUT,POST,OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type"
-      }});
-    }
     if (url.pathname === "/api/data") {
       const id = url.searchParams.get("id") || "";
       if (!ID_RE.test(id)) return json({ error: "bad id" }, 400);
+      if (request.method === "DELETE") {
+        if (rateLimited(request, "del", 10)) return json({ error: "rate limited" }, 429);
+        await env.DOUYIN_KV.delete("data:" + id);
+        return json({ ok: true, deleted: true });
+      }
       if (request.method === "PUT" || request.method === "POST") {
+        if (rateLimited(request, "put", 30)) return json({ error: "rate limited" }, 429);
         const text = await request.text();
         if (text.length > MAX_BYTES) return json({ error: "too large" }, 413);
         let data;
@@ -34,8 +48,8 @@ export default {
         }
         // 只保留看板需要的字段，杜绝误传凭证类字段落库
         const clean = {
-          updatedAt: Number(data.updatedAt) || Date.now(),
-          friends: data.friends.slice(0, 200).map(f => ({ name: String((f && f.name) || "?").slice(0, 60), avatar: String((f && f.avatar) || "").slice(0, 500) })),
+          updatedAt: Date.now(),
+          friends: data.friends.slice(0, 200).map(f => ({ name: String((f && f.name) || "?").slice(0, 60), avatar: cleanAvatar(f && f.avatar) })),
           onlineNow: (Array.isArray(data.onlineNow) ? data.onlineNow : []).slice(0, 200).map(s => String(s).slice(0, 120)),
           sessions: data.sessions.slice(0, 3000).map(s => ({
             name: String((s && s.name) || "?").slice(0, 60),
@@ -48,14 +62,20 @@ export default {
         return json({ ok: true });
       }
       if (request.method === "GET") {
+        if (rateLimited(request, "get", 120)) return json({ error: "rate limited" }, 429);
         const v = await env.DOUYIN_KV.get("data:" + id);
         if (!v) return json({ error: "not found" }, 404);
-        return new Response(v, { headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
+        return new Response(v, { headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, SEC_HEADERS) });
       }
       return json({ error: "method" }, 405);
     }
+
+    if (url.pathname === "/about") {
+      return new Response(ABOUT_HTML, { headers: Object.assign({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }, SEC_HEADERS) });
+    }
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      return new Response(DASHBOARD_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
+      return new Response(DASHBOARD_HTML, { headers: Object.assign({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache",
+        "Content-Security-Policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" }, SEC_HEADERS) });
     }
     return json({ error: "not found" }, 404);
   }
@@ -65,6 +85,7 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script>
   ['gesturestart','gesturechange','gestureend'].forEach(function(t){
@@ -124,7 +145,7 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
 <div class="sub" id="updated">加载中…</div>
 <div class="online" id="online"></div>
 <div id="days"></div>
-<div class="foot">每 1 分钟轮询 · 在线判定为最近活跃 ≤5 分钟 · 时长误差约 ±几分钟<br>把本页添加到主屏幕，以后点图标就能看</div>
+<div class="foot">每 1 分钟轮询 · 在线判定为最近活跃 ≤5 分钟 · 时长误差约 ±几分钟<br>把本页添加到主屏幕，以后点图标就能看<br><a href="#" onclick="deleteData();return false" style="color:#8b93a7">删除我的全部记录</a></div>
 <script>
 function pad(n){return String(n).padStart(2,'0')}
 function hm(ts){var d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -133,6 +154,7 @@ function dayKey(ts){var d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var ID=new URLSearchParams(location.search).get('id')||localStorage.getItem('douyin_pub_id')||'';
 if(ID)localStorage.setItem('douyin_pub_id',ID);
+async function deleteData(){if(!ID)return;if(!confirm('确定删除你的全部在线记录吗？删了不能恢复。'))return;try{var r=await fetch('/api/data?id='+encodeURIComponent(ID),{method:'DELETE'});if(r.ok){localStorage.removeItem('douyin_pub_id');document.getElementById('updated').textContent='已删除。插件还在运行的话，1 分钟后会重新生成记录；想彻底停用请关掉插件。';document.getElementById('online').innerHTML='';document.getElementById('days').innerHTML=''}else alert('删除失败，稍后再试')}catch(e){alert('删除失败，稍后再试')}}
 async function doRefresh(){var b=document.getElementById('rfBtn');b.textContent='刷新中…';b.disabled=true;await load();b.textContent='✓ 已刷新';setTimeout(function(){b.textContent='⟳ 刷新';b.disabled=false},1200)}
 async function load(){
   if(!ID){document.getElementById('updated').textContent='链接里缺少专属 ID，请从插件通知点进来';return}
@@ -227,3 +249,14 @@ setInterval(load,120000);
 </script>
 </body>
 </html>`;
+
+const ABOUT_HTML = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>抖音互关好友在线记录</title>
+<style>body{background:#0b0d12;color:#eef1f6;font-family:-apple-system,"PingFang SC",sans-serif;padding:24px 18px;max-width:640px;margin:0 auto;line-height:1.8}h1{font-size:22px}h2{font-size:17px;margin-top:22px}a{color:#fe2c55}.box{background:#161a23;border:1px solid #262c3d;border-radius:14px;padding:14px 16px;word-break:break-all}</style></head>
+<body><h1>抖音互关好友在线记录</h1>
+<p>记录你的抖音互关好友几点上线、看了多久、几点下线。抖音 App 不用开，Loon 开着就行。</p>
+<h2>三步用上</h2><p>1. 在 Loon 里装插件，打开开关<br>2. 浏览器打开 douyin.com（自动桌面版），用抖音 App 扫码登录，点「消息」停半分钟<br>3. 收到「已就绪」通知，点开就是看板，建议添加到主屏幕</p>
+<h2>插件链接</h2><div class="box">https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-online/DouyinOnlinePublic.plugin</div>
+<h2>隐私</h2><p>抖音登录凭证只存你手机本地，不上传。后端只存好友昵称、头像和在线时段。看板链接带你的专属 ID，别外发。记录 180 天自动过期，看板底部可一键删除。</p>
+<p><a href="https://github.com/abduallahkhan981-ai/boxjs-sub/blob/main/loon-douyin-online/README.md">详细教程和常见问题</a></p>
+</body></html>`;

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script>
   ['gesturestart','gesturechange','gestureend'].forEach(function(t){
@@ -61,7 +62,7 @@
 <div class="sub" id="updated">加载中…</div>
 <div class="online" id="online"></div>
 <div id="days"></div>
-<div class="foot">每 1 分钟轮询 · 在线判定为最近活跃 ≤5 分钟 · 时长误差约 ±几分钟<br>把本页添加到主屏幕，以后点图标就能看</div>
+<div class="foot">每 1 分钟轮询 · 在线判定为最近活跃 ≤5 分钟 · 时长误差约 ±几分钟<br>把本页添加到主屏幕，以后点图标就能看<br><a href="#" onclick="deleteData();return false" style="color:#8b93a7">删除我的全部记录</a></div>
 <script>
 function pad(n){return String(n).padStart(2,'0')}
 function hm(ts){var d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -70,6 +71,7 @@ function dayKey(ts){var d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 var ID=new URLSearchParams(location.search).get('id')||localStorage.getItem('douyin_pub_id')||'';
 if(ID)localStorage.setItem('douyin_pub_id',ID);
+async function deleteData(){if(!ID)return;if(!confirm('确定删除你的全部在线记录吗？删了不能恢复。'))return;try{var r=await fetch('https://douyin.leemby.us.ci/api/data?id='+encodeURIComponent(ID),{method:'DELETE'});if(r.ok){localStorage.removeItem('douyin_pub_id');document.getElementById('updated').textContent='已删除。插件还在运行的话，1 分钟后会重新生成记录；想彻底停用请关掉插件。';document.getElementById('online').innerHTML='';document.getElementById('days').innerHTML=''}else alert('删除失败，稍后再试')}catch(e){alert('删除失败，稍后再试')}}
 async function doRefresh(){var b=document.getElementById('rfBtn');b.textContent='刷新中…';b.disabled=true;await load();b.textContent='✓ 已刷新';setTimeout(function(){b.textContent='⟳ 刷新';b.disabled=false},1200)}
 async function load(){
   if(!ID){document.getElementById('updated').textContent='链接里缺少专属 ID，请从插件通知点进来';return}
