@@ -1,0 +1,11 @@
+#!name=Loon MCP 本机连通测试（只读）
+#!desc=验证 Loon 脚本能否连上本机 MCP（127.0.0.1:9270），只列工具清单，不读配置不改任何东西。用法：1）Loon 设置里打开 MCP「启用」和「网络诊断」权限，外部设备访问保持关闭；2）Relay 添加订阅并在「Loon MCP 测试」里填授权 Key 保存（Key 只存手机本地，只发给本机，不要截图发给任何人）；3）打开下面「手动测试」开关，1 分钟内弹通知，看到通知后关掉开关。Relay 订阅：https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-mcp-test/mcp-test-boxjs.json
+#!author=le（自制）
+#!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub
+#!date=2026-12-20 20:39:44
+
+[Argument]
+manualRun = switch,false,tag=手动测试,desc=打开后1分钟内运行一次，看到通知后关掉
+
+[Script]
+cron "* * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-mcp-test/mcp_test.js, tag=Loon MCP 本机连通测试, timeout=30, argument=[{manualRun}], enable={manualRun}
