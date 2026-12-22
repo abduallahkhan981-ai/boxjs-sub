@@ -118,12 +118,12 @@ function checkin(cookie, retry) {
       const res = parseJson(d2);
       if (res && res.success) {
         save(DONE_KEY, todayStr());
-        notify("签到成功", "连续签到 " + (res.streak != null ? res.streak : "?") + " 天，爆米花余额 " + (res.balance != null ? res.balance : "?"));
+        notify("签到成功", "连续签到 " + (res.streak != null ? res.streak : "?") + " 天，爆米花 " + (res.popcorn != null ? res.popcorn : "?"));
       } else if (res && res.message && (res.message.indexOf("已签到") !== -1 || res.message.indexOf("已经签到") !== -1)) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
       } else if ((e2 || !res) && retry < 1) {
-        return checkin(sessionId, retry + 1);
+        return checkin(cookie, retry + 1);
       } else {
         // 失败不写 DONE_KEY，不锁死；1 小时后自动再试
         notify("签到失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。1 小时后自动再试。");
