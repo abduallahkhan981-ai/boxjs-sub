@@ -119,9 +119,11 @@ function checkin(cookie, retry) {
       if (res && res.success) {
         save(DONE_KEY, todayStr());
         notify("签到成功", "连续签到 " + (res.streak != null ? res.streak : "?") + " 天，爆米花 " + (res.popcorn != null ? res.popcorn : "?"));
+        return fetchInfo(cookie, res.popcorn);
       } else if (res && res.message && (res.message.indexOf("已签到") !== -1 || res.message.indexOf("已经签到") !== -1)) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
+        return fetchInfo(cookie, null);
       } else if ((e2 || !res) && retry < 1) {
         return checkin(cookie, retry + 1);
       } else {
@@ -129,5 +131,28 @@ function checkin(cookie, retry) {
         notify("签到失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。1 小时后自动再试。");
       }
       $done({});
+  });
+}
+
+function fetchInfo(cookie, popcorn) {
+  const h = { "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+  if (cookie) h["Cookie"] = cookie;
+  $httpClient.get({ url: SITE + "/api/auth/me", headers: h }, function (e, r, d) {
+    try {
+      const body = parseJson(d) || {};
+      const u = body.user || body.data || body;
+      const exp = u.membershipExpiry || u.membership_expiry || u.expireAt || u.expired_at;
+      const pop = popcorn != null ? popcorn : (u.popcorn != null ? u.popcorn : null);
+      let days = null;
+      if (exp) {
+        const t = typeof exp === "number" ? (exp < 1e12 ? exp * 1000 : exp) : Date.parse(exp);
+        if (t) days = Math.max(0, Math.ceil((t - Date.now()) / 86400000));
+      }
+      const parts = [];
+      if (days != null) parts.push("剩" + days + "天");
+      if (pop != null) parts.push("爆米花" + pop);
+      if (parts.length) save("lewa_simple_info", parts.join(" · "));
+    } catch (err) {}
+    $done({});
   });
 }

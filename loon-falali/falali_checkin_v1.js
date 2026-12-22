@@ -110,7 +110,7 @@ function checkStatus(token, retry) {
     if (st.checked_today) {
       save(DONE_KEY, todayStr());
       notify("今日已签到", "今天已领 " + (st.today_mb != null ? st.today_mb : "?") + " MB 流量。");
-      return $done({});
+      return fetchInfo(token);
     }
     claim(token, 0);
   });
@@ -126,11 +126,33 @@ function claim(token, retry) {
     if (body && body.status === "success" && body.data) {
       save(DONE_KEY, todayStr());
       notify("签到成功", "领到 " + (body.data.mb != null ? body.data.mb : "?") + " MB 流量。");
+      return fetchInfo(token);
     } else if ((e || !body) && retry < 1) {
       return claim(token, retry + 1);
     } else {
       notify("签到失败", ((body && body.message) || e || ("HTTP " + (r && r.status))) + "。1 小时后自动再试。");
     }
+    $done({});
+  });
+}
+
+function fetchInfo(token) {
+  const h = { "Authorization": token, "Accept": "application/json", "User-Agent": UA };
+  $httpClient.get({ url: API + "/user/info", headers: h }, function (e, r, d) {
+    try {
+      const body = parseJson(d) || {};
+      const u = body.data || {};
+      const parts = [];
+      if (u.expired_at) {
+        const days = Math.max(0, Math.ceil((u.expired_at * 1000 - Date.now()) / 86400000));
+        parts.push("剩" + days + "天");
+      }
+      if (u.transfer_enable != null) {
+        const left = (u.transfer_enable - (u.u || 0) - (u.d || 0)) / 1073741824;
+        parts.push("剩" + left.toFixed(1) + "GB");
+      }
+      if (parts.length) save("falali_simple_info", parts.join(" · "));
+    } catch (err) {}
     $done({});
   });
 }
