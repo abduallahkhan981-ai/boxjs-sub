@@ -138,7 +138,7 @@ function claim(token, retry) {
 
 function fetchInfo(token) {
   const h = { "Authorization": token, "Accept": "application/json", "User-Agent": UA };
-  $httpClient.get({ url: API + "/user/info", headers: h }, function (e, r, d) {
+  $httpClient.get({ url: API + "/user/getSubscribe", headers: h }, function (e, r, d) {
     try {
       const body = parseJson(d) || {};
       const u = body.data || {};
