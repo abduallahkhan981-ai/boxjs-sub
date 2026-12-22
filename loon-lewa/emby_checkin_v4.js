@@ -1,0 +1,133 @@
+// 乐蛙每日签到（自制版，搭配 Relay / BoxJs）
+// 账号密码在 Relay 里填：乐蛙每日签到（自制版·新架构）→ 账号 / 密码 → 保存。
+// Relay 没填时，才用插件页 Argument 里填的账号密码兜底。
+// 不用抓 Cookie、不用开 MITM。登录后 session_id 和签到结果会写回 Relay 里能看到。
+const SITE = "https://fp.taotu.ink";
+const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const DONE_KEY = "lewa_simple_done_date";
+const TRY_KEY = "lewa_simple_last_try";
+const RESULT_KEY = "lewa_simple_last_result";
+const MANUAL_FIRED_KEY = "lewa_simple_manual_fired";
+
+function arg(name) {
+  try {
+    if (typeof $argument === "object" && $argument && $argument[name] != null) {
+      return String($argument[name]).trim();
+    }
+  } catch (e) {}
+  return "";
+}
+function store(k) {
+  try { return ($persistentStore.read(k) || "").toString().trim(); } catch (e) { return ""; }
+}
+function save(k, v) { try { $persistentStore.write(String(v), k); } catch (e) {} }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function nowStr() {
+  const d = new Date();
+  return todayStr() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function isManual() {
+  try { return typeof $script !== "undefined" && $script.name && $script.name.indexOf("手动") !== -1; }
+  catch (e) { return false; }
+}
+function isTrue(v) { return v === true || v === "true" || v === 1 || v === "1"; }
+function targetMin() {
+  // Relay 里开了自定义时间就按那个时间，没开/填错按 09:05
+  if (isTrue(store("embypulse1_time_enabled"))) {
+    const m = store("embypulse1_time").match(/^(\d{1,2}):(\d{1,2})$/);
+    if (m) {
+      const h = +m[1], mi = +m[2];
+      if (h <= 23 && mi <= 59) return h * 60 + mi;
+    }
+  }
+  return 9 * 60 + 5;
+}
+function notify(title, body) {
+  save(RESULT_KEY, nowStr() + " " + title + "：" + body);
+  $notification.post("乐蛙签到", title, body);
+}
+function parseJson(d) { try { return JSON.parse(d); } catch (e) { return null; } }
+function extractCookie(resp) {
+  if (!resp || !resp.headers) return "";
+  let v = resp.headers["Set-Cookie"] || resp.headers["set-cookie"] || resp.headers["SET-COOKIE"] || "";
+  if (Array.isArray(v)) v = v.join("\n");
+  const pairs = [];
+  String(v).split(/\n|,(?=\s*[A-Za-z0-9_-]+=)/).forEach(function (part) {
+    const m = part.trim().match(/^([A-Za-z0-9_-]+)=([^;]*)/);
+    if (m && ["path","expires","max-age","domain","samesite"].indexOf(m[1].toLowerCase()) === -1) pairs.push(m[1] + "=" + m[2]);
+  });
+  return pairs.join("; ");
+}
+
+// Relay 优先，插件页兜底
+const username = store("embypulse1_username") || arg("username");
+const password = store("embypulse1_password") || arg("password");
+const manual = isManual();
+const now = new Date();
+const nowMin = now.getHours() * 60 + now.getMinutes();
+
+// 手动测试开关：打开后 1 分钟内只跑一次，看到通知后关掉开关；
+// 关掉后自动脚本会清掉标记，下次打开还能再测。
+if (!manual && !isTrue(arg("manualRun"))) save(MANUAL_FIRED_KEY, "");
+if (manual && store(MANUAL_FIRED_KEY) === "1") {
+  $done({});
+} else if (!manual && store(DONE_KEY) === todayStr()) {
+  $done({}); // 今天已签成功，自动跑安静跳过
+} else if (!manual && nowMin < targetMin()) {
+  $done({}); // 还没到签到时间
+} else if (!manual && store(TRY_KEY) && Date.now() - (+store(TRY_KEY) || 0) < 60 * 60 * 1000) {
+  $done({}); // 刚失败过，1 小时内不重复试、不重复弹窗
+} else if (!username || !password) {
+  if (manual) { save(MANUAL_FIRED_KEY, "1"); notify("还没填账号密码", "打开 Relay → 乐蛙每日签到（自制版·新架构）→ 填账号和密码 → 保存，关掉手动测试开关再重新打开。"); }
+  $done({});
+} else {
+  if (manual) save(MANUAL_FIRED_KEY, "1");
+  save(TRY_KEY, Date.now());
+  login(0);
+}
+
+function login(retry) {
+  $httpClient.post({
+    url: SITE + "/api/auth/login",
+    headers: { "Content-Type": "application/json", "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA },
+    body: JSON.stringify({ username: username, password: password })
+  }, function (error, response, data) {
+    const r = parseJson(data);
+    if (error || !r || (response && response.status >= 400)) {
+      if (retry < 1) return login(retry + 1);
+      notify("签到失败", "连不上乐蛙网站：" + (error || ("HTTP " + (response && response.status))) + "。检查 Loon 是否开启。1 小时后自动再试。");
+      return $done({});
+    }
+    if (r.success === false || r.authenticated === false) {
+      notify("登录失败", (r.message || "账号或密码不对") + "。去 Relay 核对账号密码。");
+      return $done({});
+    }
+    const cookie = extractCookie(response);
+    save("embypulse1_session_id", cookie ? "已登录" : "已登录(无Cookie)"); // 写回 Relay，能看见
+    checkin(cookie, 0);
+  });
+}
+
+function checkin(cookie, retry) {
+  const h = { "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+  if (cookie) h["Cookie"] = cookie;
+  $httpClient.post({ url: SITE + "/api/auth/sign-in", headers: h, body: "" }, function (e2, r2, d2) {
+      const res = parseJson(d2);
+      if (res && res.success) {
+        save(DONE_KEY, todayStr());
+        notify("签到成功", "连续签到 " + (res.streak != null ? res.streak : "?") + " 天，爆米花余额 " + (res.balance != null ? res.balance : "?"));
+      } else if (res && res.message && (res.message.indexOf("已签到") !== -1 || res.message.indexOf("已经签到") !== -1)) {
+        save(DONE_KEY, todayStr());
+        notify("今日已签到", "今天已经签过了。");
+      } else if ((e2 || !res) && retry < 1) {
+        return checkin(sessionId, retry + 1);
+      } else {
+        // 失败不写 DONE_KEY，不锁死；1 小时后自动再试
+        notify("签到失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。1 小时后自动再试。");
+      }
+      $done({});
+  });
+}
