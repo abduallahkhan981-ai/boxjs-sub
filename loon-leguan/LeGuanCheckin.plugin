@@ -3,7 +3,7 @@
 #!icon=https://raw.githubusercontent.com/Crack22/loon-plugins/main/icons/leguan.jpg
 #!author=le（自制）
 #!homepage=https://github.com/abduallahkhan981-ai/boxjs-sub
-#!date=2026-12-24 14:55:36
+#!date=2026-12-24 15:13:00
 
 [Argument]
 manualRun = switch,false,tag=手动测试签到,desc=打开后1分钟内运行一次，看到通知后关掉
