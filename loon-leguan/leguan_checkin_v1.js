@@ -117,28 +117,23 @@ function checkin(sessionId, retry) {
     const info = parseJson(d1);
     if (info && info.status === "success" && info.data && info.data.has_checked_in) {
       save(DONE_KEY, todayStr());
-      save("leguan_simple_info", "积分" + info.data.points);
       notify("今日已签到", "当前积分 " + info.data.points + "，不用重复签。");
-      return $done({});
+      return fetchInfo(sessionId, info.data.points);
     }
     $httpClient.post({ url: SITE + "/api/user/points/checkin", headers: h, body: "" }, function (e2, r2, d2) {
       const res = parseJson(d2);
       if (res && res.status === "success" && res.data) {
         save(DONE_KEY, todayStr());
-        save("leguan_simple_info", "积分" + (res.data.balance != null ? res.data.balance : ""));
         notify("签到成功", "+" + (res.data.reward || 0) + " 积分，当前 " + (res.data.balance != null ? res.data.balance : ""));
+        return fetchInfo(sessionId, res.data.balance);
       } else if (res && res.message && (res.message.indexOf("签到成功") !== -1 || res.message.indexOf("抽中") !== -1)) {
         save(DONE_KEY, todayStr());
-        $httpClient.get({ url: SITE + "/api/user/points/info", headers: h }, function (e3, r3, d3) {
-          const i3 = parseJson(d3);
-          if (i3 && i3.data && i3.data.points != null) save("leguan_simple_info", "积分" + i3.data.points);
-          notify("签到成功", res.message);
-          $done({});
-        });
-        return;
+        notify("签到成功", res.message);
+        return fetchInfo(sessionId, null);
       } else if (res && res.message && res.message.indexOf("已经签到") !== -1) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
+        return fetchInfo(sessionId, null);
       } else if ((e2 || !res) && retry < 1) {
         return checkin(sessionId, retry + 1);
       } else {
@@ -146,6 +141,35 @@ function checkin(sessionId, retry) {
         notify("签到失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。1 小时后自动再试。");
       }
       $done({});
+    });
+  });
+}
+
+function fetchInfo(sessionId, points) {
+  const h = { "Cookie": "session_id=" + sessionId, "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+  $httpClient.get({ url: SITE + "/api/requests/check", headers: h }, function (e, r, d) {
+    const finish = function (pts) {
+      try {
+        const body = parseJson(d) || {};
+        const u = body.user || body.data || body;
+        const exp = u.expire_date || u.expireDate || u.membershipExpiry || u.expireAt;
+        let days = null;
+        if (exp && exp !== "永久") {
+          const t = typeof exp === "number" ? (exp < 1e12 ? exp * 1000 : exp) : Date.parse(exp);
+          if (t) days = Math.max(0, Math.ceil((t - Date.now()) / 86400000));
+        }
+        const parts = [];
+        if (days != null) parts.push("剩" + days + "天");
+        else if (exp === "永久") parts.push("永久");
+        if (pts != null) parts.push("积分" + pts);
+        if (parts.length) save("leguan_simple_info", parts.join(" · "));
+      } catch (err) {}
+      $done({});
+    };
+    if (points != null) return finish(points);
+    $httpClient.get({ url: SITE + "/api/user/points/info", headers: h }, function (e2, r2, d2) {
+      const i = parseJson(d2);
+      finish(i && i.data && i.data.points != null ? i.data.points : null);
     });
   });
 }
