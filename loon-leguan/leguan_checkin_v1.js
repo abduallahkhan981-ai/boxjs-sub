@@ -129,7 +129,13 @@ function checkin(sessionId, retry) {
         notify("签到成功", "+" + (res.data.reward || 0) + " 积分，当前 " + (res.data.balance != null ? res.data.balance : ""));
       } else if (res && res.message && (res.message.indexOf("签到成功") !== -1 || res.message.indexOf("抽中") !== -1)) {
         save(DONE_KEY, todayStr());
-        notify("签到成功", res.message);
+        $httpClient.get({ url: SITE + "/api/user/points/info", headers: h }, function (e3, r3, d3) {
+          const i3 = parseJson(d3);
+          if (i3 && i3.data && i3.data.points != null) save("leguan_simple_info", "积分" + i3.data.points);
+          notify("签到成功", res.message);
+          $done({});
+        });
+        return;
       } else if (res && res.message && res.message.indexOf("已经签到") !== -1) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
