@@ -127,6 +127,9 @@ function checkin(sessionId, retry) {
         save(DONE_KEY, todayStr());
         save("leguan_simple_info", "积分" + (res.data.balance != null ? res.data.balance : ""));
         notify("签到成功", "+" + (res.data.reward || 0) + " 积分，当前 " + (res.data.balance != null ? res.data.balance : ""));
+      } else if (res && res.message && (res.message.indexOf("签到成功") !== -1 || res.message.indexOf("抽中") !== -1)) {
+        save(DONE_KEY, todayStr());
+        notify("签到成功", res.message);
       } else if (res && res.message && res.message.indexOf("已经签到") !== -1) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
