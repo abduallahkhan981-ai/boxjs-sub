@@ -1,4 +1,4 @@
-// 乐蛙每日签到（自制版，搭配 Relay / BoxJs）
+// 乐蛙每日签到（自制版，搭配 Relay / BoxJs）+ 爆米花够15自动换半月卡
 // 账号密码在 Relay 里填：乐蛙每日签到（自制版·新架构）→ 账号 / 密码 → 保存。
 // Relay 没填时，才用插件页 Argument 里填的账号密码兜底。
 // 不用抓 Cookie、不用开 MITM。登录后 session_id 和签到结果会写回 Relay 里能看到。
@@ -8,6 +8,8 @@ const DONE_KEY = "lewa_simple_done_date";
 const TRY_KEY = "lewa_simple_last_try";
 const RESULT_KEY = "lewa_simple_last_result";
 const MANUAL_FIRED_KEY = "lewa_simple_manual_fired";
+const REDEEM_DONE_KEY = "lewa_simple_redeem_done_date";
+const REDEEM_NOTICE_KEY = "lewa_simple_redeem_notice_date";
 
 function arg(name) {
   try {
@@ -119,11 +121,11 @@ function checkin(cookie, retry) {
       if (res && res.success) {
         save(DONE_KEY, todayStr());
         notify("签到成功", "连续签到 " + (res.streak != null ? res.streak : "?") + " 天，爆米花 " + (res.popcorn != null ? res.popcorn : "?"));
-        return fetchInfo(cookie, res.popcorn);
+        return afterCheckin(cookie, res.popcorn);
       } else if (res && res.message && (res.message.indexOf("已签到") !== -1 || res.message.indexOf("已经签到") !== -1)) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
-        return fetchInfo(cookie, null);
+        return afterCheckin(cookie, null);
       } else if ((e2 || !res) && retry < 1) {
         return checkin(cookie, retry + 1);
       } else {
@@ -154,5 +156,46 @@ function fetchInfo(cookie, popcorn) {
       if (parts.length) save("lewa_simple_info", parts.join(" · "));
     } catch (err) {}
     $done({});
+  });
+}
+
+// 自动兑换：爆米花 >=15 时换半月卡（每天最多换一次）。
+// 动态找商城里名字含「半月」、爆米花付款、价格不超过 15 的会员商品，涨价就不换、只通知。
+function afterCheckin(cookie, popcorn) {
+  if (store(REDEEM_DONE_KEY) === todayStr()) return fetchInfo(cookie, popcorn);
+  const h = { "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+  if (cookie) h["Cookie"] = cookie;
+  $httpClient.get({ url: SITE + "/api/shop", headers: h }, function (e, r, d) {
+    const shop = parseJson(d);
+    if (!shop || !shop.wallet) return fetchInfo(cookie, popcorn);
+    const pop = shop.wallet.popcorn != null ? shop.wallet.popcorn : popcorn;
+    if (pop == null || pop < 15) return fetchInfo(cookie, pop);
+    const items = shop.items || [];
+    let item = null;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const price = parseFloat(String(it.priceText || "").replace(/[^0-9.]/g, ""));
+      if (it.name && it.name.indexOf("半月") !== -1 && it.payMethod !== "balance" && price <= 15) { item = it; break; }
+    }
+    if (!item) {
+      if (store(REDEEM_NOTICE_KEY) !== todayStr()) {
+        save(REDEEM_NOTICE_KEY, todayStr());
+        notify("爆米花够了但没自动换", "商城里没找到 15 爆米花以内的半月卡，可能改价了，去商城手动看一下。");
+      }
+      return fetchInfo(cookie, pop);
+    }
+    const hh = { "Content-Type": "application/json", "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+    if (cookie) hh["Cookie"] = cookie;
+    $httpClient.post({ url: SITE + "/api/shop", headers: hh, body: JSON.stringify({ itemId: item.id }) }, function (e2, r2, d2) {
+      const res = parseJson(d2);
+      if (res && !res.error && (r2 == null || r2.status < 400)) {
+        save(REDEEM_DONE_KEY, todayStr());
+        const left = res.wallet && res.wallet.popcorn != null ? res.wallet.popcorn : pop - 15;
+        notify("自动兑换成功", "15 爆米花换了半月卡，剩余爆米花 " + left + "。");
+        return fetchInfo(cookie, left);
+      }
+      notify("自动兑换失败", ((res && res.error) || e2 || ("HTTP " + (r2 && r2.status))) + "。明天签到后再试，也可以去商城手动换。");
+      fetchInfo(cookie, pop);
+    });
   });
 }
