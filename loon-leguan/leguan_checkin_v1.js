@@ -1,4 +1,4 @@
-// 乐观每日签到（自制版，搭配 Relay / BoxJs）
+// 乐观每日签到（自制版，搭配 Relay / BoxJs）+ 积分够700自动换7天
 // 账号密码在 Relay 里填：乐观每日签到（自制版）→ 账号 / 密码 → 保存。
 // Relay 没填时，才用插件页 Argument 里填的账号密码兜底。
 // 不用抓 Cookie、不用开 MITM。登录后 session_id 和签到结果会写回 Relay 里能看到。
@@ -8,6 +8,8 @@ const DONE_KEY = "leguan_simple_done_date";
 const TRY_KEY = "leguan_simple_last_try";
 const RESULT_KEY = "leguan_simple_last_result";
 const MANUAL_FIRED_KEY = "leguan_simple_manual_fired";
+const REDEEM_DONE_KEY = "leguan_simple_redeem_done_date";
+const REDEEM_NOTICE_KEY = "leguan_simple_redeem_notice_date";
 
 function arg(name) {
   try {
@@ -118,22 +120,22 @@ function checkin(sessionId, retry) {
     if (info && info.status === "success" && info.data && info.data.has_checked_in) {
       save(DONE_KEY, todayStr());
       notify("今日已签到", "当前积分 " + info.data.points + "，不用重复签。");
-      return fetchInfo(sessionId, info.data.points);
+      return afterCheckin(sessionId);
     }
     $httpClient.post({ url: SITE + "/api/user/points/checkin", headers: h, body: "" }, function (e2, r2, d2) {
       const res = parseJson(d2);
       if (res && res.status === "success" && res.data) {
         save(DONE_KEY, todayStr());
         notify("签到成功", "+" + (res.data.reward || 0) + " 积分，当前 " + (res.data.balance != null ? res.data.balance : ""));
-        return fetchInfo(sessionId, res.data.balance);
+        return afterCheckin(sessionId);
       } else if (res && res.message && (res.message.indexOf("签到成功") !== -1 || res.message.indexOf("抽中") !== -1)) {
         save(DONE_KEY, todayStr());
         notify("签到成功", res.message);
-        return fetchInfo(sessionId, null);
+        return afterCheckin(sessionId);
       } else if (res && res.message && res.message.indexOf("已经签到") !== -1) {
         save(DONE_KEY, todayStr());
         notify("今日已签到", "今天已经签过了。");
-        return fetchInfo(sessionId, null);
+        return afterCheckin(sessionId);
       } else if ((e2 || !res) && retry < 1) {
         return checkin(sessionId, retry + 1);
       } else {
@@ -141,6 +143,49 @@ function checkin(sessionId, retry) {
         notify("签到失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。1 小时后自动再试。");
       }
       $done({});
+    });
+  });
+}
+
+// 自动兑换：积分 >=700 时换 7 天续期（每天最多换一次）。
+// 商品 ID 不写死：从 /api/user/points/info 返回的 config.store_items 里
+// 动态找 type=renew 且 val=7 的商品，cost 超过 700 就不换、只通知，防站方改价误扣。
+function afterCheckin(sessionId) {
+  const h = { "Cookie": "session_id=" + sessionId, "Origin": SITE, "Referer": SITE + "/", "User-Agent": UA };
+  $httpClient.get({ url: SITE + "/api/user/points/info", headers: h }, function (e, r, d) {
+    const info = parseJson(d);
+    const data = info && info.data;
+    const points = data && data.points != null ? +data.points : null;
+    if (points == null || points < 700 || store(REDEEM_DONE_KEY) === todayStr()) {
+      return fetchInfo(sessionId, points);
+    }
+    let items = data.config && data.config.store_items;
+    if (typeof items === "string") { try { items = JSON.parse(items); } catch (err) { items = []; } }
+    if (!Array.isArray(items)) items = [];
+    const item = items.filter(function (x) { return x && x.type === "renew" && +x.val === 7; })[0];
+    if (!item || !item.id || !(+item.cost > 0) || +item.cost > 700 || +item.cost > points) {
+      if (store(REDEEM_NOTICE_KEY) !== todayStr()) {
+        save(REDEEM_NOTICE_KEY, todayStr());
+        notify("积分够700但没自动兑换", !item
+          ? "当前积分 " + points + "，商城里没找到 7 天续期商品，请手动去网页兑换。"
+          : "当前积分 " + points + "，7 天商品要 " + item.cost + " 积分（超过700上限），请手动确认。");
+      }
+      return fetchInfo(sessionId, points);
+    }
+    $httpClient.post({
+      url: SITE + "/api/user/points/redeem",
+      headers: Object.assign({ "Content-Type": "application/json" }, h),
+      body: JSON.stringify({ item_id: item.id })
+    }, function (e2, r2, d2) {
+      const res = parseJson(d2);
+      if (res && res.status === "success") {
+        save(REDEEM_DONE_KEY, todayStr());
+        notify("自动兑换成功", "花 " + item.cost + " 积分换 7 天，" + (res.message || "") + " 剩余积分约 " + (points - item.cost) + "。");
+        return fetchInfo(sessionId, points - item.cost);
+      }
+      // 兑换失败不锁死签到，明天签到后会再试；当天不重复弹窗刷屏靠手动开关控制
+      notify("自动兑换失败", ((res && res.message) || e2 || ("HTTP " + (r2 && r2.status))) + "。积分 " + points + " 还在，明天会自动再试，也可手动去网页换。");
+      return fetchInfo(sessionId, points);
     });
   });
 }

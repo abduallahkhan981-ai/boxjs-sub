@@ -5,3 +5,5 @@
 - Loon 插件：LeGuanCheckin.plugin
 - Relay 订阅：leguan-boxjs.json（填账号密码保存）
 - 每天 09:05 自动签，失败 1 小时后重试
+
+- 积分够 700 自动换 7 天续期（商品 ID 从商城配置动态查，价格超 700 不换只通知，每天最多一次）
