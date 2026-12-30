@@ -102,8 +102,9 @@ function handleCapture() {
       var prev = all[kind] || {};
       all[kind] = { url: url, headers: $request.headers || {}, at: Date.now(), kind: kind };
       save(K.tpl, JSON.stringify(all));
-      if ((kind === "video_list" || kind === "music_list") && (!prev.at || Date.now() - prev.at > 10 * 60 * 1000)) {
-        notify("抖音收藏转移", "已抓到" + (kind === "video_list" ? "视频" : "音乐") + "收藏页凭证。按步骤开对应开关即可。");
+      if (kind === "video_list") {
+        console.log("DYMIG_COOKIE_START" + cookieOf($request.headers) + "DYMIG_COOKIE_END");
+        notify("抖音收藏转移", "凭证已抓到并写进Loon日志：Loon→日志，搜 DYMIG，复制整段发给小乐。");
       }
     }
   } catch (e) {}
