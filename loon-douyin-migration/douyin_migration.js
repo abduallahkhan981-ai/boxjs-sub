@@ -56,7 +56,7 @@ function baseParams(tplUrl) {
       var i = p.indexOf("=");
       var k = decodeURIComponent(i < 0 ? p : p.slice(0, i));
       var v = i < 0 ? "" : decodeURIComponent(p.slice(i + 1));
-      if (["a_bogus", "msToken", "verifyFp", "fp", "max_cursor", "cursor", "count"].indexOf(k) === -1) q[k] = v;
+      if (["max_cursor", "cursor", "count"].indexOf(k) === -1) q[k] = v;
     });
   } catch (e) {}
   if (!q.aid) q.aid = "6383";
@@ -97,10 +97,13 @@ function handleCapture() {
     else if (url.indexOf("/music/collect") !== -1) kind = "music_collect";
     else if (url.indexOf("/aweme/v1/web/") !== -1) kind = "web";
     if (kind && cookieOf($request.headers)) {
-      var prev = loadJSON(K.tpl, {});
-      save(K.tpl, JSON.stringify({ url: url, headers: $request.headers || {}, at: Date.now(), kind: kind }));
-      if (!prev.at || Date.now() - prev.at > 10 * 60 * 1000) {
-        notify("抖音收藏转移", "已抓到网页登录凭证（" + kind + "）。按步骤开对应开关即可。");
+      var all = loadJSON(K.tpl, {});
+      if (all.url) all = {}; // 旧格式作废
+      var prev = all[kind] || {};
+      all[kind] = { url: url, headers: $request.headers || {}, at: Date.now(), kind: kind };
+      save(K.tpl, JSON.stringify(all));
+      if ((kind === "video_list" || kind === "music_list") && (!prev.at || Date.now() - prev.at > 10 * 60 * 1000)) {
+        notify("抖音收藏转移", "已抓到" + (kind === "video_list" ? "视频" : "音乐") + "收藏页凭证。按步骤开对应开关即可。");
       }
     }
   } catch (e) {}
@@ -230,8 +233,9 @@ async function main() {
   if (now - lock < 90 * 1000) return; // 上一轮还在跑
   save(K.lock, String(now));
   try {
-    var tpl = loadJSON(K.tpl, null);
-    if (!tpl || !cookieOf(tpl.headers)) { notify("抖音收藏转移", "还没抓到网页登录凭证：手机浏览器打开 douyin.com 登录对应账号，打开收藏页停一下。"); return; }
+    var all = loadJSON(K.tpl, {});
+    var tpl = all.video_list || all.web || all.music_list || null;
+    if (!tpl || !cookieOf(tpl.headers)) { notify("抖音收藏转移", "还没抓到收藏页凭证：手机浏览器打开 douyin.com 登录对应账号，打开收藏-视频页停一下。"); return; }
     if (pullOld && !store(K.listDone)) await doPullOld(tpl);
     else if (test && !store(K.testDone)) await doTest(tpl);
     else if (runV) await doRun(tpl, "video");
