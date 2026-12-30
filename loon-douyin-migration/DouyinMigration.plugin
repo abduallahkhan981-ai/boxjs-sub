@@ -1,0 +1,18 @@
+#!name=抖音收藏转移（自用）
+#!date=2026-12-30 20:50:11
+#!desc=【按顺序开开关，一次只开一个】1.装好后手机浏览器打开 douyin.com，登旧号，打开「收藏-视频」页停一下抓凭证，开「抓旧号清单」，等通知报视频/音乐条数后关掉。2.网页版退出旧号、登新号，打开收藏页停一下，开「试转2条」，等通知后去新号收藏页看最上面2条顺序，关掉。3.没问题开「正式转视频」，转完有通知，关掉。4.最后开「正式转音乐」。Loon保持开启，抖音App不用开，不用看视频。凭证和清单只存手机本地，不上传。失败会停在那条不跳过，顺序不乱。
+#!author=@le（自制）
+
+[Argument]
+pullOld = switch,false,tag=1抓旧号清单,desc=网页版登旧号打开收藏页后打开，等条数通知后关掉
+testCollect = switch,false,tag=2试转2条,desc=网页版登新号打开收藏页后打开，试最旧2条，确认顺序后关掉
+runVideo = switch,false,tag=3正式转视频,desc=倒序逐条转视频，每轮40条，转完通知后关掉
+runMusic = switch,false,tag=4正式转音乐,desc=视频转完后再开，倒序逐首转音乐
+
+[Script]
+http-request ^https://www\.douyin\.com/(?!aweme/) script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-migration/douyin_migration.js, tag=抖音桌面版UA, timeout=10, enable=true
+http-request ^https://www\.douyin\.com/aweme/v1/web/ script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-migration/douyin_migration.js, requires-body=true, tag=抖音凭证抓取, timeout=30, enable=true
+cron "*/2 * * * *" script-path=https://raw.githubusercontent.com/abduallahkhan981-ai/boxjs-sub/main/loon-douyin-migration/douyin_migration.js, tag=收藏转移, timeout=300, argument=[{pullOld},{testCollect},{runVideo},{runMusic}], enable=true
+
+[MITM]
+hostname = www.douyin.com
